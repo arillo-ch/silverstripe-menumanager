@@ -269,31 +269,30 @@ class MenuItem extends DataObject implements PermissionProvider
     }
 
     /**
-     * Attempts to return the $field from this MenuItem
-     * If $field is not found or it is not set then attempts
+     * Attempts to return the $property from this MenuItem
+     * If $property is not found or it is not set then attempts
      * to return a similar field on the associated Page
      * (if there is one)
-     *
-     * @param string $field
-     * @return mixed
      */
-    public function __get($field)
+    public function __get(string $property): mixed
     {
-        $default = parent::__get($field);
+        $default = parent::__get($property);
 
-        if ($default || $field === 'ID') {
+        if ($default || $property === 'ID') {
             return $default;
         } elseif ($this->getField('LinkType') == 'internal') {
             $page = $this->Page();
 
             if ($page instanceof DataObject) {
-                if ($page->hasMethod($field)) {
-                    return $page->$field();
+                if ($page->hasMethod($property)) {
+                    return $page->$property();
                 } else {
-                    return $page->$field;
+                    return $page->$property;
                 }
             }
         }
+
+        return null;
     }
 
     public function getLinkingMode()

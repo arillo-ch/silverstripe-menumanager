@@ -2,29 +2,37 @@
 
 namespace Arillo\MenuManager\Tasks;
 
-use SilverStripe\Dev\Debug;
 use Arillo\MenuManager\MenuSet;
 use SilverStripe\Dev\BuildTask;
 use Arillo\MenuManager\MenuItem;
-use SilverStripe\Control\Director;
 use SilverStripe\ORM\Queries\SQLSelect;
+use SilverStripe\PolyExecution\PolyOutput;
+use Symfony\Component\Console\Input\InputInterface;
 
 class MigrateFromHeydayMenus extends BuildTask
 {
-    public function run($request)
+    private static string $segment = 'MigrateFromHeydayMenus';
+
+    protected string $title = 'Migrate from Heyday Menus';
+
+    protected static string $description = 'Migrates menu items from the old Heyday menu manager to the Arillo menu manager';
+
+    protected ?PolyOutput $output = null;
+
+    protected function execute(InputInterface $input, PolyOutput $output): int
     {
+        $this->output = $output;
+
         $oldMenus = (new SQLSelect())->setFrom('MenuSet')->execute();
 
         if (!$oldMenus->numRecords()) {
-            $this->log('Aboring: no menus to migrate');
-            return;
+            $this->log('Aborting: no menus to migrate');
+            return self::FAILURE;
         }
 
         if (MenuItem::get()->count()) {
-            $this->log(
-                'Aboring: there are already menu items in the new system'
-            );
-            return;
+            $this->log('Aborting: there are already menu items in the new system');
+            return self::FAILURE;
         }
 
         foreach ($oldMenus as $oldMenu) {
@@ -71,8 +79,7 @@ class MigrateFromHeydayMenus extends BuildTask
                     }
 
                     $oldItem['LinkType'] = $linkType;
-                    $oldItem['URL'] =
-                        $linkType == 'external' ? $oldItem['Link'] : null;
+                    $oldItem['URL'] = $linkType == 'external' ? $oldItem['Link'] : null;
                     unset($oldItem['Link']);
 
                     $oldItem['MenuSetID'] = $menu->ID;
@@ -80,39 +87,20 @@ class MigrateFromHeydayMenus extends BuildTask
                     $item = new MenuItem();
                     $item->update($oldItem)->write();
 
-                    if (
-                        $item->hasExtension(
-                            'TractorCow\Fluent\Extension\FluentExtension'
-                        )
-                    ) {
-                        foreach (
-                            \TractorCow\Fluent\Model\Locale::getLocales()
-                            as $locale
-                        ) {
+                    if ($item->hasExtension('TractorCow\Fluent\Extension\FluentExtension')) {
+                        foreach (\TractorCow\Fluent\Model\Locale::getLocales() as $locale) {
                             \TractorCow\Fluent\State\FluentState::singleton()->withState(
-                                function ($state) use (
-                                    $item,
-                                    $oldItemID,
-                                    $locale
-                                ) {
+                                function ($state) use ($item, $oldItemID, $locale) {
                                     $state->setLocale($locale->Locale);
                                     $oldLocalization = (new SQLSelect())
                                         ->setFrom('MenuItem_Localised')
-                                        ->setWhere(
-                                            "RecordID = {$oldItemID} AND Locale = '{$locale->Locale}'"
-                                        )
+                                        ->setWhere("RecordID = {$oldItemID} AND Locale = '{$locale->Locale}'")
                                         ->execute();
                                     if ($oldLocalization->numRecords()) {
-                                        $oldLocalization = $oldLocalization
-                                            ->getIterator()
-                                            ->current();
-
+                                        $oldLocalization = $oldLocalization->getIterator()->current();
                                         unset($oldLocalization['ID']);
                                         unset($oldLocalization['RecordID']);
-
-                                        $item
-                                            ->update($oldLocalization)
-                                            ->write();
+                                        $item->update($oldLocalization)->write();
                                     }
                                 }
                             );
@@ -120,23 +108,17 @@ class MigrateFromHeydayMenus extends BuildTask
                     }
                 }
             } else {
-                $this->log(
-                    'Skipping: ' . $oldMenu['Name'] . ' has no items to migrate'
-                );
+                $this->log('Skipping: ' . $oldMenu['Name'] . ' has no items to migrate');
             }
         }
+
+        return self::SUCCESS;
     }
 
-    protected function log(string $text)
+    protected function log(string $text): void
     {
-        if (Director::isLive()) {
-            if (Director::is_cli()) {
-                echo $text . PHP_EOL;
-            } else {
-                echo $text . '<br>';
-            }
-        } else {
-            Debug::message($text, false);
+        if ($this->output) {
+            $this->output->writeln($text);
         }
     }
 }

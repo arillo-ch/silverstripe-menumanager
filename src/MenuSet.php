@@ -14,7 +14,7 @@ use SilverStripe\ORM\DataList;
 use SilverStripe\ORM\DataObject;
 use SilverStripe\ORM\DB;
 use SilverStripe\ORM\HasManyList;
-use SilverStripe\ORM\ValidationResult;
+use SilverStripe\Core\Validation\ValidationResult;
 use SilverStripe\Security\Permission;
 use SilverStripe\Security\PermissionProvider;
 use Symbiote\GridFieldExtensions\GridFieldOrderableRows;
@@ -54,19 +54,19 @@ class MenuSet extends DataObject implements PermissionProvider
         ];
     }
 
-    public function validate()
+    public function validate(): ValidationResult
     {
         $result = parent::validate();
         $existing = MenuManagerTemplateProvider::MenuSet($this->Name);
 
         if ($existing && $existing->ID !== $this->ID) {
-            $result->addError(
+            $result->addFieldError(
+                'Name',
                 _t(
                     __CLASS__ . 'AlreadyExists',
                     'A Menu Set with the Name "{name}" already exists',
                     ['name' => $this->Name]
-                ),
-                ValidationResult::TYPE_ERROR
+                )
             );
         }
 
