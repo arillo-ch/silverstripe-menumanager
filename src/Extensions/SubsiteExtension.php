@@ -4,7 +4,7 @@ namespace Arillo\MenuManager\Extensions;
 
 use Arillo\MenuManager\MenuSet;
 use SilverStripe\Forms\FieldList;
-use SilverStripe\ORM\DataExtension;
+use SilverStripe\Core\Extension;
 
 if (
     !class_exists('\SilverStripe\Subsites\Model\Subsite') ||
@@ -13,7 +13,7 @@ if (
     return;
 }
 
-class SubsiteExtension extends DataExtension
+class SubsiteExtension extends Extension
 {
     private static $has_many = [
         'MenuSets' => MenuSet::class,

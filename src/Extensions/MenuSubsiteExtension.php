@@ -5,7 +5,7 @@ namespace Arillo\MenuManager\Extensions;
 use Arillo\MenuManager\MenuSet;
 use SilverStripe\Forms\FieldList;
 use SilverStripe\Forms\HiddenField;
-use SilverStripe\ORM\DataExtension;
+use SilverStripe\Core\Extension;
 
 if (
     !class_exists('\SilverStripe\Subsites\Model\Subsite') ||
@@ -14,7 +14,7 @@ if (
     return;
 }
 
-class MenuSubsiteExtension extends DataExtension
+class MenuSubsiteExtension extends Extension
 {
     private static $has_one = [
         'Subsite' => 'SilverStripe\Subsites\Model\Subsite',
